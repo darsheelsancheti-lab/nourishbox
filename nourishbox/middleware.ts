@@ -1,0 +1,30 @@
+// middleware.ts
+import { withAuth } from 'next-auth/middleware'
+import { NextResponse } from 'next/server'
+
+export default withAuth(
+  function middleware(req) {
+    const token = req.nextauth.token
+    const isAdminRoute = req.nextUrl.pathname.startsWith('/admin')
+
+    if (isAdminRoute && token?.role !== 'ADMIN') {
+      return NextResponse.redirect(new URL('/', req.url))
+    }
+
+    return NextResponse.next()
+  },
+  {
+    callbacks: {
+      authorized: ({ token, req }) => {
+        const protectedPaths = ['/dashboard', '/admin']
+        const isProtected = protectedPaths.some(path => req.nextUrl.pathname.startsWith(path))
+        if (isProtected) return !!token
+        return true
+      },
+    },
+  }
+)
+
+export const config = {
+  matcher: ['/dashboard/:path*', '/admin/:path*'],
+}
